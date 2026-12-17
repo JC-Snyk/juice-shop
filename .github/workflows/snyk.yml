@@ -1,0 +1,64 @@
+name: "Snyk Scans"
+# Runs the four Snyk CLI scans after a merge into master.
+# Pull requests are covered by the Snyk SCM integration checks.
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+
+jobs:
+  open-source:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out Git repository"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - name: "Use Node.js 22"
+        uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af #v4.1.0
+        with:
+          node-version: 22
+      - name: "Install dependencies (no build)"
+        run: |
+          npm install --ignore-scripts
+          cd frontend && npm install --ignore-scripts --legacy-peer-deps
+      - name: "Set up Snyk CLI"
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
+      - name: "Snyk Open Source"
+        run: snyk test --all-projects
+
+  code:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out Git repository"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - name: "Set up Snyk CLI"
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
+      - name: "Snyk Code"
+        run: snyk code test
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out Git repository"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - name: "Build Docker image"
+        run: docker build -t juice-shop:${{ github.sha }} .
+      - name: "Set up Snyk CLI"
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
+      - name: "Snyk Container"
+        run: snyk container test juice-shop:${{ github.sha }} --file=Dockerfile
+
+  iac:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out Git repository"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - name: "Set up Snyk CLI"
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
+      - name: "Snyk IaC"
+        run: snyk iac test
