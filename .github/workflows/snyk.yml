@@ -1,5 +1,5 @@
 name: "Snyk Scans"
-# Runs the four Snyk CLI scans after a merge into master.
+# Runs the five Snyk CLI scans after a merge into master.
 # Pull requests are covered by the Snyk SCM integration checks.
 on:
   push:
@@ -62,3 +62,13 @@ jobs:
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk IaC"
         run: snyk iac test
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Check out Git repository"
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 #v4.2.2
+      - name: "Set up Snyk CLI"
+        uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
+      - name: "Snyk Secrets"
+        run: snyk secrets test
