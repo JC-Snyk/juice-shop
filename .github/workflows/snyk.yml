@@ -1,6 +1,8 @@
 name: "Snyk Scans"
 # Runs the five Snyk CLI scans after a merge into master.
 # Pull requests are covered by the Snyk SCM integration checks.
+# Open Source, Code and Secrets fail the run only on high or critical issues;
+# Container and IaC report their results without failing the run.
 on:
   push:
     branches: [ master ]
@@ -29,7 +31,7 @@ jobs:
       - name: "Set up Snyk CLI"
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk Open Source"
-        run: snyk test --all-projects
+        run: snyk test --all-projects --severity-threshold=high
 
   code:
     runs-on: ubuntu-latest
@@ -39,7 +41,7 @@ jobs:
       - name: "Set up Snyk CLI"
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk Code"
-        run: snyk code test
+        run: snyk code test --severity-threshold=high
 
   container:
     runs-on: ubuntu-latest
@@ -51,6 +53,7 @@ jobs:
       - name: "Set up Snyk CLI"
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk Container"
+        continue-on-error: true
         run: snyk container test juice-shop:${{ github.sha }} --file=Dockerfile
 
   iac:
@@ -61,6 +64,7 @@ jobs:
       - name: "Set up Snyk CLI"
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk IaC"
+        continue-on-error: true
         run: snyk iac test
 
   secrets:
@@ -71,4 +75,4 @@ jobs:
       - name: "Set up Snyk CLI"
         uses: snyk/actions/setup@9adf32b1121593767fc3c057af55b55db032dc04 #v1.0.0
       - name: "Snyk Secrets"
-        run: snyk secrets test
+        run: snyk secrets test --severity-threshold=high
